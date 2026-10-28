@@ -1,0 +1,21 @@
+name: CI
+# Controls when the workflow will run
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  first:
+    runs-on: ubuntu-24.04
+    container: ros:lyrical
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Environment Information
+        run: |
+          source /opt/ros/lyrical/setup.bash
+          echo "ROS Distro: $ROS_DISTRO"
