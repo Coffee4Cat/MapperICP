@@ -1,0 +1,57 @@
+#include "mappericp_core/MathUtils.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+
+
+namespace MathUtils {
+
+    MathUtils::ResultSVD SingularValueDecomposition(const Eigen::MatrixXd& A) {
+        MathUtils::ResultSVD result;
+        
+        const Eigen::Index m = A.rows();
+        const Eigen::Index n = A.cols();
+        const Eigen::Index k = std::min(m, n);
+
+        Eigen::MatrixXd AtA = A.transpose() * A;
+        Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> solver(AtA);
+
+        Eigen::VectorXd eigenvalues_AtA = solver.eigenvalues().reverse();
+        Eigen::MatrixXd V = solver.eigenvectors().rowwise().reverse();
+
+        Eigen::VectorXd singular_values(k);
+        for (Eigen::Index i = 0; i < k; ++i) {
+            singular_values(i) = std::sqrt(std::max(eigenvalues_AtA(i), 0.0));
+        }
+
+        const double max_eigenvalue = std::max(eigenvalues_AtA.size() > 0 ? eigenvalues_AtA(0) : 0.0, 0.0);
+        const double tolerance = static_cast<double>(std::max(m, n)) * std::numeric_limits<double>::epsilon() * max_eigenvalue;
+        Eigen::Index rank = 0;
+        while (rank < k && eigenvalues_AtA(rank) > tolerance) {
+            ++rank;
+        }
+
+        Eigen::MatrixXd U = Eigen::MatrixXd::Zero(m, m);
+        for (Eigen::Index i = 0; i < rank; ++i) {
+            U.col(i) = A * V.col(i) / singular_values(i);
+        }
+
+        if (rank == 0) {
+            U.setIdentity();
+        } else if (rank < m) {
+            Eigen::HouseholderQR<Eigen::MatrixXd> qr(U.leftCols(rank));
+            Eigen::MatrixXd Q = qr.householderQ();
+            U.rightCols(m - rank) = Q.rightCols(m - rank);
+        }
+
+        result.U = U;
+        result.E = Eigen::MatrixXd::Zero(m, n);
+        result.E.diagonal().head(rank) = singular_values.head(rank);
+        result.Vt = V.transpose();
+        return result;
+    }
+
+
+}
