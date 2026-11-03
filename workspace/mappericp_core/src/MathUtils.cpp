@@ -58,7 +58,7 @@ namespace MathUtils {
     }
 
     MathUtils::ResultClosestPoint FindClosestPoint(const Eigen::Vector2d& point, const std::vector<Eigen::Vector2d>& points) {
-        double minimum_distance = std::numbers::inf;
+        double minimum_distance = std::numeric_limits<double>::infinity();
         Eigen::Vector2d closest_point;
         for(auto& p : points) {
             double current_distance = calculateEuclideanDistance(point, p);

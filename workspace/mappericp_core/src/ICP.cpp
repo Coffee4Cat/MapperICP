@@ -6,10 +6,12 @@ ICP::ICP(uint8_t max_iterations, double max_error, double distance_max) : max_it
 ResultICP ICP::calculateTransform(const std::vector<Eigen::Vector2d>& P, const std::vector<Eigen::Vector2d>& Q) {
     static double eps = 0.00001; // Temp
     Eigen::Isometry2d result;
-    double current_error = std::numbers::infinity;
+    double current_error = std::numeric_limits<double>::infinity();
 
     for(uint8_t i = 0; i < max_iterations; i++) {
-        Eigen::MatrixXd P_t = result.rotation() * P + result.translation();
+        std::vector<Eigen::Vector2d> P_t(P.size());
+        for(size_t i = 0; i < P_t.size(); i++)
+            P_t.at(i) = result.rotation() * P.at(i) + result.translation();
         std::vector<Eigen::Matrix2d> pairs = {};
         for(auto& p_t : P_t) {
             MathUtils::ResultClosestPoint closest_point_result = MathUtils::FindClosestPoint(p_t, Q);
@@ -18,7 +20,7 @@ ResultICP ICP::calculateTransform(const std::vector<Eigen::Vector2d>& P, const s
         }
 
         if(pairs.size() < 3)
-            return result; // Need exception here later
+            return ResultICP{Eigen::Isometry2d::Identity(), std::numeric_limits<double>::infinity()}; // Need exception here later
         
         const Eigen::Vector2d v_zero = Eigen::Vector2d::Zero();
         Eigen::Vector2d p_mean = std::accumulate(pairs.begin(), pairs.end(), v_zero,
@@ -26,14 +28,15 @@ ResultICP ICP::calculateTransform(const std::vector<Eigen::Vector2d>& P, const s
         Eigen::Vector2d q_mean = std::accumulate(pairs.begin(), pairs.end(), v_zero,
             [](const Eigen::Vector2d& acc, const Eigen::Matrix2d& m) {return acc + m.col(1);}) / static_cast<double>(pairs.size());
         
-        Eigen::Matrix3d H; //???
-
+        Eigen::Matrix2d H = Eigen::Matrix2d::Zero();
+        for(size_t i = 0; i < pairs.size(); i++)
+            H += (pairs[i].col(0) - p_mean) * (pairs[i].col(1) - q_mean);
 
         MathUtils::ResultSVD result_svd = MathUtils::SingularValueDecomposition(H);
         Eigen::MatrixXd V = result_svd.Vt.transpose();
         auto delta_R = V * result_svd.U.transpose();
         if(delta_R.determinant() < 0) {
-            V.col(2) *= -1;
+            V.col(1) *= -1;
             delta_R = V * result_svd.U.transpose();
         }
         auto delta_t = q_mean - delta_R * p_mean;
