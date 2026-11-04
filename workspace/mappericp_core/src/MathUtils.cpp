@@ -8,6 +8,10 @@
 
 namespace MathUtils {
 
+    float getYawFromQuaterion(float qx, float qy, float qz, float qw) {
+        return std::atan2(2 * (qw * qz + qx * qy), 1 - 2 * (std::pow(qy,2) + std::pow(qz,2)));
+    }
+
     MathUtils::ResultSVD SingularValueDecomposition(const Eigen::MatrixXd& A) {
         MathUtils::ResultSVD result;
         

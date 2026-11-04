@@ -1,0 +1,19 @@
+#pragma once
+#include "mappericp_core/VoxelMap.hpp"
+#include <Eigen/Dense>
+
+
+class VoxelMapper {
+private:
+    VoxelMap voxel_map;
+    Eigen::Isometry2d robot_pose;
+
+public:
+    VoxelMapper(const std::array<int, 2>& grid_shape, const float& resolution);
+    VoxelMapper(const std::array<int, 2>& grid_shape, const float& resolution, const Eigen::Isometry2d& robot_pose);
+    
+    void setRobotPose(float x, float y, float yaw);
+    std::array<float, 2> castRobotPointToWorldPoint(std::array<float, 2> point);
+    void placePointOnVoxelMap(VoxelMap& voxel_map, std::array<float, 2> point);
+
+};

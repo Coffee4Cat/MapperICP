@@ -21,10 +21,3 @@ std::array<float, 2> VoxelMap::castGridToWorldCoordinates(const std::array<int, 
     float y = grid_coordinates[1] * resolution + map_origin[1];
     return std::array<float, 2>{x, y};
 }
-
-
-void placePointOnVoxelMap(VoxelMap& voxel_map, std::array<float, 2> point) {
-    std::array<int, 2> casted_point = voxel_map.castWorldToGridCoordinates(point);
-    Voxel& voxel = voxel_map.getElementByGridCoordinates(casted_point);
-    voxel.status = VoxelValue::OCCUPIED_SPACE;
-}
