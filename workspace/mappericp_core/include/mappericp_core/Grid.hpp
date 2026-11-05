@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 #include <array>
+#include <stdexcept>
 
 template <typename T>
 class Grid {
@@ -12,3 +13,21 @@ public:
     int index(const std::array<int, 2>& coordinates);
     T& getElementByCoordinates(const std::array<int, 2>& coordinates);
 };
+
+
+template <typename T>
+Grid<T>::Grid(const std::array<int, 2>& shape) : grid(shape[0] * shape[1]), shape(shape) {}
+
+
+template <typename T>
+int Grid<T>::index(const std::array<int, 2>& coordinates) {
+    if((coordinates[0] < 0 || coordinates[0] >= shape[0]) || (coordinates[1] < 0 || coordinates[1] >= shape[1]))
+        throw std::out_of_range("[GRID] coordinates out of legal range");
+    return shape[1] * coordinates[0] + coordinates[1];
+}
+
+
+template <typename T>
+T& Grid<T>::getElementByCoordinates(const std::array<int, 2>& coordinates) {
+    return grid.at(this->index(coordinates));
+}

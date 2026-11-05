@@ -14,6 +14,6 @@ public:
     
     void setRobotPose(float x, float y, float yaw);
     std::array<float, 2> castRobotPointToWorldPoint(std::array<float, 2> point);
-    void placePointOnVoxelMap(VoxelMap& voxel_map, std::array<float, 2> point);
+    void placeRobotPointOnVoxelMap(VoxelMap& voxel_map, std::array<float, 2> point);
 
 };

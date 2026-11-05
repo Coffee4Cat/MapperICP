@@ -5,22 +5,36 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-# find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(Eigen3 REQUIRED)
 
 add_library(mappericp_core
   src/MathUtils.cpp
+  src/VoxelMap.cpp
+  src/VoxelMapper.cpp
 )
 add_library(mappericp_core::mappericp_core ALIAS mappericp_core)
 
 target_compile_features(mappericp_core PUBLIC cxx_std_20)
 target_include_directories(mappericp_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>   
+    $<INSTALL_INTERFACE:include>
 )
 target_link_libraries(mappericp_core PUBLIC Eigen3::Eigen)
-target_compile_options(mappericp_core PRIVATE -Wall -Wextra -Wpedantic)
+set_target_properties(mappericp_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+install(DIRECTORY include/
+  DESTINATION include
+)
+install(TARGETS mappericp_core
+  EXPORT export_mappericp_core
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
+
+ament_export_targets(export_mappericp_core HAS_LIBRARY_TARGET)
+ament_export_dependencies(Eigen3)
 
 
 if(BUILD_TESTING)

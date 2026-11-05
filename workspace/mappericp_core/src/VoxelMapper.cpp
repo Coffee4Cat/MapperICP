@@ -17,7 +17,7 @@ std::array<float, 2> VoxelMapper::castRobotPointToWorldPoint(std::array<float, 2
     return {world_point[0], world_point[1]};
 }
 
-void VoxelMapper::placePointOnVoxelMap(VoxelMap& voxel_map, std::array<float, 2> point) {
+void VoxelMapper::placeRobotPointOnVoxelMap(VoxelMap& voxel_map, std::array<float, 2> point) {
     std::array<int, 2> casted_point = voxel_map.castWorldToGridCoordinates(point);
     Voxel& voxel = voxel_map.getElementByGridCoordinates(casted_point);
     voxel.status = VoxelValue::OCCUPIED_SPACE;
