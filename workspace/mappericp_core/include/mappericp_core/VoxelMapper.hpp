@@ -12,8 +12,8 @@ public:
     VoxelMapper(const std::array<int, 2>& grid_shape, const float& resolution);
     VoxelMapper(const std::array<int, 2>& grid_shape, const float& resolution, const Eigen::Isometry2d& robot_pose);
     
-    void setRobotPose(float x, float y, float yaw);
-    std::array<float, 2> castRobotPointToWorldPoint(std::array<float, 2> point);
-    void placeRobotPointOnVoxelMap(VoxelMap& voxel_map, std::array<float, 2> point);
-
+    void setRobotPose(const float& x, const float& y, const float& yaw);
+    std::array<float, 2> castRobotPointToWorldPoint(const std::array<float, 2>& point);
+    void placeRobotPointOnVoxelMap(VoxelMap& voxel_map, const std::array<float, 2>& point);
+    void placeRobotPointsOnVoxelMap(VoxelMap& voxel_map, const std::vector<std::array<float, 2>>& points);
 };

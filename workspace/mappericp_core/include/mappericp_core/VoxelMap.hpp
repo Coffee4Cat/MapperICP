@@ -28,7 +28,4 @@ public:
     Voxel& getElementByGridCoordinates(const std::array<int, 2>& coordinates);
     std::array<int, 2> castWorldToGridCoordinates(const std::array<float, 2>& world_coordinates);
     std::array<float, 2> castGridToWorldCoordinates(const std::array<int, 2>& grid_coordinates);
-
 };
-
-void placePointOnVoxelMap(VoxelMap& voxel_map, std::array<float, 2> point);
