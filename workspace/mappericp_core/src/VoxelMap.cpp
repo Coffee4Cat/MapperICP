@@ -7,16 +7,19 @@ VoxelMap::VoxelMap(const std::array<int, 2>& grid_shape, const float& resolution
 
 
 Voxel& VoxelMap::getElementByGridCoordinates(const std::array<int, 2>& coordinates) {
-    static int center_x = static_cast<int>(grid_shape[0] / 2);
-    static int center_y = static_cast<int>(grid_shape[1] / 2);
-    return this->voxel_grid.getElementByCoordinates({center_x - coordinates[0], center_y - coordinates[1]});
+    const auto center = getGridCenter();
+    return this->voxel_grid.getElementByCoordinates({center[0] - coordinates[0], center[1] - coordinates[1]});
 }
-std::array<int, 2> VoxelMap::castWorldToGridCoordinates(const std::array<float, 2>& world_coordinates) {
+const Voxel& VoxelMap::getElementByGridCoordinates(const std::array<int, 2>& coordinates) const {
+    const auto center = getGridCenter();
+    return this->voxel_grid.getElementByCoordinates({center[0] - coordinates[0], center[1] - coordinates[1]});
+}
+std::array<int, 2> VoxelMap::castWorldToGridCoordinates(const std::array<float, 2>& world_coordinates) const {
     int x = static_cast<int>((world_coordinates[0] - map_origin[0]) / resolution);
     int y = static_cast<int>((world_coordinates[1] - map_origin[1]) / resolution);
     return std::array<int, 2>{x, y};
 }
-std::array<float, 2> VoxelMap::castGridToWorldCoordinates(const std::array<int, 2>& grid_coordinates) {
+std::array<float, 2> VoxelMap::castGridToWorldCoordinates(const std::array<int, 2>& grid_coordinates) const {
     float x = grid_coordinates[0] * resolution + map_origin[0];
     float y = grid_coordinates[1] * resolution + map_origin[1];
     return std::array<float, 2>{x, y};
