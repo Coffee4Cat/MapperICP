@@ -36,7 +36,7 @@ namespace MapperICP {
 
         rclcpp::TimerBase::SharedPtr publish_timer;
 
-        static VoxelMapper createVoxelMapper(rclcpp::Node& node);
+        static VoxelMapper createVoxelMapper();
 
     public:
         explicit MapperNode(const rclcpp::NodeOptions& options);

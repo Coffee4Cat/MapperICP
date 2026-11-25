@@ -19,6 +19,10 @@ install(DIRECTORY include/
   DESTINATION include
 )
 
+install(DIRECTORY launch config rviz
+  DESTINATION share/${PROJECT_NAME}
+)
+
 
 add_library(mapper_node_component SHARED src/MapperNode.cpp)
 target_compile_features(mapper_node_component PUBLIC cxx_std_20)

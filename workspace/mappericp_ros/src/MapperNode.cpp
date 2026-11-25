@@ -9,15 +9,15 @@
 
 namespace MapperICP {
 
-    VoxelMapper MapperNode::createVoxelMapper(rclcpp::Node& node) {
-        return VoxelMapper({10, 10}, 0.25);
+    VoxelMapper MapperNode::createVoxelMapper() {
+        return VoxelMapper({100, 100}, 0.1);
     }
 
 
-    MapperNode::MapperNode(const rclcpp::NodeOptions& options) : rclcpp::Node("mapper_node", options), voxel_mapper(createVoxelMapper(*this)) {
-        const std::string frame_id = "map"
-        const std::string pointcloud_topic = "/scan/points"
-        const std::string odometry_topic = "/odom"
+    MapperNode::MapperNode(const rclcpp::NodeOptions& options) : rclcpp::Node("mapper_node", options), voxel_mapper(createVoxelMapper()) {
+        const std::string frame_id = "map";
+        const std::string pointcloud_topic = "/scan/points";
+        const std::string odometry_topic = "/odom";
         const int publish_period_ms = 500;
 
         marker_array_exporter.setFrameId(frame_id);
@@ -38,7 +38,7 @@ namespace MapperICP {
                 writeToVoxelMapper();
             });
 
-        occupancy_grid_publisher = create_publisher<OccupancyGrid_t>("map", rclcpp::QoS(1).transient_local().reliable());
+        occupancy_grid_publisher = create_publisher<OccupancyGrid_t>("occupancy_grid", rclcpp::QoS(1).transient_local().reliable());
         marker_array_publisher = create_publisher<MarkerArray_t>("voxel_markers", 10);
 
         publish_timer = create_wall_timer(
