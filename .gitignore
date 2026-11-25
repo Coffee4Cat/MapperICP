@@ -1,4 +1,2 @@
 .vscode
-*/build
-*/log
-*/install
+docker-build
