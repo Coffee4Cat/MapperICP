@@ -10,7 +10,7 @@
 namespace MapperICP {
 
     VoxelMapper MapperNode::createVoxelMapper() {
-        return VoxelMapper({100, 100}, 0.1);
+        return VoxelMapper({200, 200}, 0.05);
     }
 
 
@@ -47,6 +47,9 @@ namespace MapperICP {
                 publishVisualization(); 
             });
 
+        tf_buffer = std::make_unique<tf2_ros::Buffer>(get_clock());
+        tf_listener = std::make_shared<tf2_ros::TransformListener>(*tf_buffer);
+
         RCLCPP_INFO(get_logger(), "[MapperNode] Node Started");
     }
 
@@ -54,9 +57,17 @@ namespace MapperICP {
     void MapperNode::writeToVoxelMapper() {
         if (!has_pointcloud || !has_odometry) { return; }
 
-        const auto& pose = last_odometry.pose.pose;
-        const float yaw = MathUtils::getYawFromQuaterion(pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w);
-        voxel_mapper.setRobotPose(pose.position.x, pose.position.y, yaw);
+        geometry_msgs::msg::TransformStamped tf;
+        try {
+            tf = tf_buffer->lookupTransform(
+                "odom", last_pointcloud.header.frame_id,
+                last_pointcloud.header.stamp,
+                rclcpp::Duration::from_seconds(0.1));
+        } catch (const tf2::TransformException& e) { return; }
+
+        const auto& t = tf.transform.translation;
+        const auto& q = tf.transform.rotation;
+        voxel_mapper.setRobotPose(t.x, t.y, MathUtils::getYawFromQuaterion(q.x, q.y, q.z, q.w));
 
         sensor_msgs::PointCloud2ConstIterator<float> iter_x(last_pointcloud, "x");
         sensor_msgs::PointCloud2ConstIterator<float> iter_y(last_pointcloud, "y");

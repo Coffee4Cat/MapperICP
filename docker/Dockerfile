@@ -9,6 +9,7 @@ RUN apt update && apt install -y \
     ros-lyrical-navigation2 \
     ros-lyrical-nav2-bringup \
     ros-lyrical-rviz2 \
+    ros-lyrical-teleop-twist-keyboard \
     && rm -rf /var/lib/apt/lists/*
 
 CMD [ "/ros_entrypoint.bash" ]

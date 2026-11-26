@@ -3,6 +3,9 @@
 #include <array>
 #include <stdexcept>
 
+// Save grid as std::vector
+// Index it like np.array
+
 template <typename T>
 class Grid {
 private:

@@ -1,6 +1,8 @@
 #pragma once
-#include <rclcpp/rclcpp.hpp>
 #include <memory>
+#include <rclcpp/rclcpp.hpp>
+#include <tf2_ros/buffer.hpp>
+#include <tf2_ros/transform_listener.hpp>
 #include "mappericp_ros/ExportStrategy.hpp"
 #include "mappericp_core/VoxelMapper.hpp"
 #include "sensor_msgs/msg/point_cloud2.hpp"
@@ -33,6 +35,9 @@ namespace MapperICP {
 
         rclcpp::Publisher<OccupancyGrid_t>::SharedPtr occupancy_grid_publisher;
         rclcpp::Publisher<MarkerArray_t>::SharedPtr marker_array_publisher;
+
+        std::unique_ptr<tf2_ros::Buffer> tf_buffer;
+        std::shared_ptr<tf2_ros::TransformListener> tf_listener;
 
         rclcpp::TimerBase::SharedPtr publish_timer;
 

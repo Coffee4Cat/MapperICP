@@ -14,6 +14,8 @@ find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(rclcpp_components REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
 
 install(DIRECTORY include/
   DESTINATION include
@@ -39,6 +41,8 @@ target_link_libraries(mapper_node_component PUBLIC
   ${visualization_msgs_TARGETS}
   ${geometry_msgs_TARGETS}
   ${std_msgs_TARGETS}
+  tf2::tf2
+  tf2_ros::tf2_ros
 )
 rclcpp_components_register_node(mapper_node_component
   PLUGIN "MapperICP::MapperNode"
@@ -46,7 +50,7 @@ rclcpp_components_register_node(mapper_node_component
 )
 
 ament_export_targets(export_mapper_node_component HAS_LIBRARY_TARGET)
-ament_export_dependencies(rclcpp rclcpp_components mappericp_core sensor_msgs nav_msgs visualization_msgs geometry_msgs std_msgs)
+ament_export_dependencies(rclcpp rclcpp_components mappericp_core sensor_msgs nav_msgs visualization_msgs geometry_msgs std_msgs tf2 tf2_ros)
 install(TARGETS mapper_node_component
         EXPORT export_mapper_node_component
         ARCHIVE DESTINATION lib
