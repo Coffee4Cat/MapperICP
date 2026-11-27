@@ -30,18 +30,19 @@ ResultICP ICP::calculateTransform(const std::vector<Eigen::Vector2d>& P, const s
         
         Eigen::Matrix2d H = Eigen::Matrix2d::Zero();
         for(size_t i = 0; i < pairs.size(); i++)
-            H += (pairs[i].col(0) - p_mean) * (pairs[i].col(1) - q_mean);
+            H += (pairs[i].col(0) - p_mean) * (pairs[i].col(1) - q_mean).transpose();
 
-        MathUtils::ResultSVD result_svd = MathUtils::SingularValueDecomposition(H);
-        Eigen::MatrixXd V = result_svd.Vt.transpose();
-        auto delta_R = V * result_svd.U.transpose();
+        Eigen::JacobiSVD<Eigen::Matrix2d> svd(H, Eigen::ComputeFullU | Eigen::ComputeFullV);
+        const Eigen::Matrix2d U = svd.matrixU();
+        Eigen::Matrix2d V = svd.matrixV();
+        Eigen::Matrix2d delta_R = V * U.transpose();
         if(delta_R.determinant() < 0) {
             V.col(1) *= -1;
-            delta_R = V * result_svd.U.transpose();
+            delta_R = V * U.transpose();
         }
-        auto delta_t = q_mean - delta_R * p_mean;
+        const Eigen::Vector2d delta_t = q_mean - delta_R * p_mean;
 
-        result.rotation() = delta_R * result.rotation();
+        result.linear() = delta_R * result.linear();
         result.translation() = delta_R * result.translation() + delta_t;
 
         double error = (1.0/pairs.size()); /// DALEJ
