@@ -1,8 +1,10 @@
 #pragma once
 #include <memory>
+#include <optional>
 #include <rclcpp/rclcpp.hpp>
 #include <tf2_ros/buffer.hpp>
 #include <tf2_ros/transform_listener.hpp>
+#include <tf2_ros/transform_broadcaster.hpp>
 #include "mappericp_ros/ExportStrategy.hpp"
 #include "mappericp_core/ICP.hpp"
 #include "mappericp_core/VoxelMapper.hpp"
@@ -23,6 +25,7 @@ namespace MapperICP {
     using TFMessage_t = tf2_msgs::msg::TFMessage;
     
     Eigen::Isometry2d odomToIsometry2d(const nav_msgs::msg::Odometry& odom);
+    Eigen::Isometry2d transformToIsometry2d(const geometry_msgs::msg::Transform& transform);
     
     class MapperNode : public rclcpp::Node {
     private:
@@ -30,6 +33,8 @@ namespace MapperICP {
         ExportToOccupancyGrid occupancy_grid_exporter;
         VoxelMapper voxel_mapper;
         ICP odometry_corrector;
+        Eigen::Isometry2d absolute_robot_pose = Eigen::Isometry2d::Identity();
+        std::optional<Eigen::Isometry2d> base_lidar_transform;
 
         // this type of saving might be inefficient rn...
         PointCloud2_t last_pointcloud;
@@ -47,6 +52,7 @@ namespace MapperICP {
 
         std::unique_ptr<tf2_ros::Buffer> tf_buffer;
         std::shared_ptr<tf2_ros::TransformListener> tf_listener;
+        std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster;
 
         rclcpp::TimerBase::SharedPtr publish_timer;
 
@@ -58,7 +64,7 @@ namespace MapperICP {
 
         void writeToVoxelMapper();
         Eigen::Isometry2d correctOdometry();
-        void publishOdometryCorrection(TFMessage_t correction);
+        void publishCorrection(const Eigen::Isometry2d& correction);
         void publishVisualization();
     };
 }

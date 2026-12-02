@@ -61,13 +61,6 @@ def generate_launch_description():
         }],
     )
 
-    # MapperNode publishes in "map" frame - tie it to odom
-    map_to_odom = Node(
-        package="tf2_ros",
-        executable="static_transform_publisher",
-        arguments=["--frame-id", "map", "--child-frame-id", "odom"],
-        parameters=[{"use_sim_time": True}],
-    )
 
     mapper_node = Node(
         package="mappericp_ros",
@@ -90,7 +83,6 @@ def generate_launch_description():
         spawn_tb3,
         robot_state_publisher,
         gz_bridge,
-        map_to_odom,
-        mapper_node,
+        # mapper_node,
         rviz,
     ])

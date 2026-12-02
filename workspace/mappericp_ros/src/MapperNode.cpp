@@ -20,6 +20,15 @@ namespace MapperICP {
         return isometry;
     }
 
+    Eigen::Isometry2d transformToIsometry2d(const geometry_msgs::msg::Transform& transform) {
+        const auto& t = transform.translation;
+        const auto& q = transform.rotation;
+        Eigen::Isometry2d isometry = Eigen::Isometry2d::Identity();
+        isometry.translate(Eigen::Vector2d(t.x, t.y));
+        isometry.rotate(Eigen::Rotation2Dd(MathUtils::getYawFromQuaterion(q.x, q.y, q.z, q.w)));
+        return isometry;
+    }
+
     VoxelMapper MapperNode::createVoxelMapper() {
         return VoxelMapper({200, 200}, 0.05);
     }
@@ -74,6 +83,7 @@ namespace MapperICP {
 
         tf_buffer = std::make_unique<tf2_ros::Buffer>(get_clock());
         tf_listener = std::make_shared<tf2_ros::TransformListener>(*tf_buffer);
+        tf_broadcaster = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
 
         RCLCPP_INFO(get_logger(), "[MapperNode] Node Started");
     }
@@ -99,22 +109,26 @@ namespace MapperICP {
             odometry_corrector.addPointQ(Eigen::Vector2d(x_mem, y_mem));
         }
 
-        Eigen::Isometry2d last_isometry = odomToIsometry2d(last_odometry);
-        Eigen::Isometry2d memory_isometry = odomToIsometry2d(memory_odometry);
+        Eigen::Isometry2d last_odom_isometry = odomToIsometry2d(last_odometry);
+        Eigen::Isometry2d memory_odom_isometry = odomToIsometry2d(memory_odometry);
 
-        Eigen::Vector2d result_t = last_isometry.translation() - memory_isometry.translation();
-        double result_angle = Eigen::Rotation2Dd(last_isometry.rotation()).angle() - Eigen::Rotation2Dd(memory_isometry.rotation()).angle(); 
-        initial_result.setIdentity();
-        initial_result.translate(result_t);
-        initial_result.rotate(Eigen::Rotation2D(result_angle));
+        const Eigen::Isometry2d& base_lidar = *base_lidar_transform;
+        initial_result = memory_odom_isometry.inverse() * last_odom_isometry;
+        const Eigen::Isometry2d initial_result_lidar = base_lidar.inverse() * initial_result * base_lidar;
+        ResultICP result_icp = odometry_corrector.calculateTransform(initial_result_lidar);
 
-        ResultICP result_icp = odometry_corrector.calculateTransform(initial_result);
-        correction.setIdentity();
-        correction.translate(result_icp.transform.translation() - initial_result.translation());
-        correction.rotate(Eigen::Rotation2D(Eigen::Rotation2Dd(result_icp.transform.rotation()).angle() - Eigen::Rotation2Dd(initial_result.rotation()).angle()));
+        if(std::isfinite(result_icp.error)) {
+            const Eigen::Isometry2d icp_delta_base = base_lidar * result_icp.transform * base_lidar.inverse();
+            absolute_robot_pose = absolute_robot_pose * icp_delta_base;
+        } else {
+            absolute_robot_pose = absolute_robot_pose * initial_result;
+        }
+        correction = absolute_robot_pose * last_odom_isometry.inverse();
+
+        memory_pointcloud = last_pointcloud;
+        memory_odometry = last_odometry;
         
         return correction;
-
     }
 
     void MapperNode::writeToVoxelMapper() {
@@ -128,12 +142,27 @@ namespace MapperICP {
                 rclcpp::Duration::from_seconds(0.1));
         } catch (const tf2::TransformException& e) { return; }
 
-        const auto& t = tf.transform.translation;
-        const auto& q = tf.transform.rotation;
+        if (!base_lidar_transform) {
+            try {
+                const auto base_lidar_tf = tf_buffer->lookupTransform(
+                    last_odometry.child_frame_id, last_pointcloud.header.frame_id,
+                    tf2::TimePointZero);
+                base_lidar_transform = transformToIsometry2d(base_lidar_tf.transform);
+            } catch (const tf2::TransformException& e) {
+                RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000, "No %s -> %s transform yet: %s",
+                    last_odometry.child_frame_id.c_str(), last_pointcloud.header.frame_id.c_str(), e.what());
+                return;
+            }
+        }
+        
+        Eigen::Isometry2d correction = correctOdometry();
+        publishCorrection(correction);        
+        
+        const Eigen::Isometry2d odom_lidar = transformToIsometry2d(tf.transform);
+        const Eigen::Isometry2d map_lidar = correction * odom_lidar;
+        const double map_lidar_yaw = Eigen::Rotation2Dd(map_lidar.linear()).angle();
 
-        // correctOdometry();
-
-        voxel_mapper.setRobotPose(t.x, t.y, MathUtils::getYawFromQuaterion(q.x, q.y, q.z, q.w));
+        voxel_mapper.setRobotPose(map_lidar.translation().x(), map_lidar.translation().y(), map_lidar_yaw);
 
         sensor_msgs::PointCloud2ConstIterator<float> iter_x(last_pointcloud, "x");
         sensor_msgs::PointCloud2ConstIterator<float> iter_y(last_pointcloud, "y");
@@ -160,6 +189,25 @@ namespace MapperICP {
         }
     }
 
+
+    void MapperNode::publishCorrection(const Eigen::Isometry2d& correction) {
+        geometry_msgs::msg::TransformStamped map_odom;
+        map_odom.header.stamp = last_pointcloud.header.stamp;
+        map_odom.header.frame_id = "map";
+        map_odom.child_frame_id = "odom";
+
+        map_odom.transform.translation.x = correction.translation().x();
+        map_odom.transform.translation.y = correction.translation().y();
+        map_odom.transform.translation.z = 0.0;
+
+        const double yaw = Eigen::Rotation2Dd(correction.linear()).angle();
+        map_odom.transform.rotation.x = 0.0;
+        map_odom.transform.rotation.y = 0.0;
+        map_odom.transform.rotation.z = std::sin(yaw / 2.0);
+        map_odom.transform.rotation.w = std::cos(yaw / 2.0);
+
+        tf_broadcaster->sendTransform(map_odom);
+    }
 
     void MapperNode::publishVisualization() {
         const rclcpp::Time stamp = now();

@@ -12,6 +12,7 @@ add_library(mappericp_core
   src/MathUtils.cpp
   src/VoxelMap.cpp
   src/VoxelMapper.cpp
+  src/ICP.cpp
 )
 add_library(mappericp_core::mappericp_core ALIAS mappericp_core)
 
