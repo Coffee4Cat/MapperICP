@@ -1,11 +1,27 @@
 #include "mappericp_core/ICP.hpp"
 
 
-ICP::ICP(uint8_t max_iterations, double max_error, double distance_max) : max_iterations(max_iterations), max_error(max_error), distance_max(distance_max) {}
+ICP::ICP(uint8_t max_iterations, double max_error, double distance_max, size_t pointcloud_capacity) : max_iterations(max_iterations), max_error(max_error), distance_max(distance_max) {
+    P.reserve(pointcloud_capacity);
+    Q.reserve(pointcloud_capacity);
+}
 
-ResultICP ICP::calculateTransform(const std::vector<Eigen::Vector2d>& P, const std::vector<Eigen::Vector2d>& Q) {
-    static double eps = 0.00001; // Temp
-    Eigen::Isometry2d result;
+void ICP::clearPointClouds(void) {
+    P.clear();
+    Q.clear();
+}
+
+void ICP::addPointP(const Eigen::Vector2d& point) {
+    P.push_back(point);
+}
+
+void ICP::addPointQ(const Eigen::Vector2d& point) {
+    Q.push_back(point);
+}
+
+ResultICP ICP::calculateTransform(const Eigen::Isometry2d& initial_result) {
+    static double eps = 0.01; // Temp
+    Eigen::Isometry2d result(initial_result);
     double current_error = std::numeric_limits<double>::infinity();
 
     for(uint8_t i = 0; i < max_iterations; i++) {

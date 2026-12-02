@@ -14,13 +14,12 @@ private:
     uint8_t max_iterations;
     double max_error;
     double distance_max;
-public:
-
-    ICP(uint8_t max_iterations, double max_error, double distance_max);
-
-    ResultICP calculateTransform(Eigen::MatrixXd P, Eigen::MatrixXd Q);
-
-
-
-
+    std::vector<Eigen::Vector2d> P;
+    std::vector<Eigen::Vector2d> Q;
+public:    
+    ICP(uint8_t max_iterations, double max_error, double distance_max, size_t pointcloud_capacity);
+    void clearPointClouds(void);
+    void addPointP(const Eigen::Vector2d& point);
+    void addPointQ(const Eigen::Vector2d& point);
+    ResultICP calculateTransform(const Eigen::Isometry2d& initial_result);
 };
