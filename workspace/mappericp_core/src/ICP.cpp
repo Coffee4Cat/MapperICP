@@ -62,9 +62,10 @@ ResultICP ICP::calculateTransform(const Eigen::Isometry2d& initial_result) {
         result.translation() = delta_R * result.translation() + delta_t;
 
         double error = (1.0/pairs.size()); /// DALEJ
-        if(std::abs(current_error - error) < eps) 
+        if(std::abs(current_error - error) < eps) {
+            current_error = error;
             break;
-        current_error = error;
+        }
     }
     return ResultICP{result, current_error};
 

@@ -1,5 +1,6 @@
 #include <rclcpp_components/register_node_macro.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <chrono>
 #include <cmath>
 #include <stdexcept>
@@ -9,6 +10,17 @@
 
 
 namespace MapperICP {
+
+    void writeTfToOdometry(const geometry_msgs::msg::TransformStamped& tf, Odometry_t& odometry) {
+        odometry.header = tf.header;
+        odometry.child_frame_id = tf.child_frame_id;
+        tf2::Vector3 translation;
+        tf2::fromMsg(tf.transform.translation, translation);
+        tf2::toMsg(translation, odometry.pose.pose.position);
+        odometry.pose.pose.orientation = tf.transform.rotation;
+    }
+
+
 
     Eigen::Isometry2d odomToIsometry2d(const nav_msgs::msg::Odometry& odom) {
         auto p = odom.pose.pose.position;
@@ -48,27 +60,16 @@ namespace MapperICP {
         occupancy_grid_exporter.setFrameId(frame_id);
 
         odometry_subscriber = create_subscription<Odometry_t>(
-            odometry_topic, rclcpp::SensorDataQoS(),
+            odometry_topic, rclcpp::QoS(rclcpp::KeepLast(1)),
             [this](const Odometry_t::ConstSharedPtr msg) {
-                static bool memory_odom_initialized = false;
-                if (!memory_odom_initialized) {
-                    memory_odom_initialized = true;
-                    memory_odometry = *msg;
-                }
-                last_odometry = *msg;
-                has_odometry = true;
+                if (!memory_odometry) { memory_odometry = *msg; }
             });
 
         point_cloud_subscriber = create_subscription<PointCloud2_t>(
-            pointcloud_topic, rclcpp::SensorDataQoS(),
+            pointcloud_topic, rclcpp::QoS(rclcpp::KeepLast(1)),
             [this](const PointCloud2_t::ConstSharedPtr msg) {
-                static bool memory_pc_initialized = false;
-                if (!memory_pc_initialized) {
-                    memory_pc_initialized = true;
-                    memory_pointcloud = *msg;
-                }
+                if (!memory_pointcloud) { memory_pointcloud = *msg; }
                 last_pointcloud = *msg;
-                has_pointcloud = true;
                 writeToVoxelMapper();
             });
 
@@ -94,8 +95,8 @@ namespace MapperICP {
 
         sensor_msgs::PointCloud2ConstIterator<float> iter_x_last(last_pointcloud, "x");
         sensor_msgs::PointCloud2ConstIterator<float> iter_y_last(last_pointcloud, "y");
-        sensor_msgs::PointCloud2ConstIterator<float> iter_x_mem(memory_pointcloud, "x");
-        sensor_msgs::PointCloud2ConstIterator<float> iter_y_mem(memory_pointcloud, "y");
+        sensor_msgs::PointCloud2ConstIterator<float> iter_x_mem(*memory_pointcloud, "x");
+        sensor_msgs::PointCloud2ConstIterator<float> iter_y_mem(*memory_pointcloud, "y");
         
         odometry_corrector.clearPointClouds();
         for (; iter_x_last != iter_x_last.end(); ++iter_x_last, ++iter_y_last, ++iter_x_mem, ++iter_y_mem) {
@@ -110,7 +111,7 @@ namespace MapperICP {
         }
 
         Eigen::Isometry2d last_odom_isometry = odomToIsometry2d(last_odometry);
-        Eigen::Isometry2d memory_odom_isometry = odomToIsometry2d(memory_odometry);
+        Eigen::Isometry2d memory_odom_isometry = odomToIsometry2d(*memory_odometry);
 
         const Eigen::Isometry2d& base_lidar = *base_lidar_transform;
         initial_result = memory_odom_isometry.inverse() * last_odom_isometry;
@@ -125,22 +126,27 @@ namespace MapperICP {
         }
         correction = absolute_robot_pose * last_odom_isometry.inverse();
 
-        memory_pointcloud = last_pointcloud;
-        memory_odometry = last_odometry;
+        *memory_pointcloud = last_pointcloud;
+        *memory_odometry = last_odometry;
         
         return correction;
     }
 
     void MapperNode::writeToVoxelMapper() {
-        if (!has_pointcloud || !has_odometry) { return; }
-
         geometry_msgs::msg::TransformStamped tf;
+        geometry_msgs::msg::TransformStamped tf_odom_base;
         try {
             tf = tf_buffer->lookupTransform(
                 "odom", last_pointcloud.header.frame_id,
                 last_pointcloud.header.stamp,
                 rclcpp::Duration::from_seconds(0.1));
+            tf_odom_base = tf_buffer->lookupTransform(
+                "odom", (*memory_odometry).child_frame_id.c_str(),
+                last_pointcloud.header.stamp,
+                rclcpp::Duration::from_seconds(0.1));
         } catch (const tf2::TransformException& e) { return; }
+
+        writeTfToOdometry(tf_odom_base, last_odometry);
 
         if (!base_lidar_transform) {
             try {
@@ -154,7 +160,9 @@ namespace MapperICP {
                 return;
             }
         }
-        
+
+
+
         Eigen::Isometry2d correction = correctOdometry();
         publishCorrection(correction);        
         

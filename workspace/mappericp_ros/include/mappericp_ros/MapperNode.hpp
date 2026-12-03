@@ -38,9 +38,9 @@ namespace MapperICP {
 
         // this type of saving might be inefficient rn...
         PointCloud2_t last_pointcloud;
-        PointCloud2_t memory_pointcloud;
+        std::optional<PointCloud2_t> memory_pointcloud;
         Odometry_t last_odometry;
-        Odometry_t memory_odometry;
+        std::optional<Odometry_t> memory_odometry;
         bool has_pointcloud = false;
         bool has_odometry = false;
 
