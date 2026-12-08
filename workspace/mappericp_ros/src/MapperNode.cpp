@@ -78,6 +78,7 @@ namespace MapperICP {
         tf_group = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
         occupancy_grid_publisher = create_publisher<OccupancyGrid_t>("occupancy_grid", rclcpp::QoS(1).transient_local().reliable());
         marker_array_publisher = create_publisher<MarkerArray_t>("voxel_markers", 10);
+        marker_publisher = create_publisher<Marker_t>("position_markers", 10);
 
         map_odom.header.frame_id = "map";
         map_odom.child_frame_id = "odom";
@@ -234,6 +235,8 @@ namespace MapperICP {
         const rclcpp::Time stamp = now();
         occupancy_grid_publisher->publish(occupancy_grid_exporter.exportVoxelMapper(voxel_mapper, stamp));
         marker_array_publisher->publish(marker_array_exporter.exportVoxelMapper(voxel_mapper, stamp));
+        
+
     }
 
 }

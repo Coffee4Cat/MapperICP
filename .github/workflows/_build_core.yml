@@ -1,0 +1,33 @@
+name: Build mappericp_core (reusable)
+on:
+  workflow_call:
+    inputs:
+      distro:
+        required: true
+        type: string
+
+jobs:
+  build:
+    name: Build mappericp_core (${{ inputs.distro }})
+    runs-on: ubuntu-24.04
+    container: ros:${{ inputs.distro }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          rosdep update
+          rosdep install --from-paths workspace/mappericp_core --ignore-src -y \
+            -t build -t buildtool -t build_export
+
+      - name: Build
+        run: |
+          source /opt/ros/$ROS_DISTRO/setup.bash
+          colcon build --base-paths workspace \
+            --packages-select mappericp_core \
+            --cmake-args -DBUILD_TESTING=OFF \
+            --event-handlers console_cohesion+

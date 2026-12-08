@@ -12,6 +12,8 @@
 #include "sensor_msgs/msg/point_cloud2.hpp"
 #include "nav_msgs/msg/odometry.hpp"
 #include "tf2_msgs/msg/tf_message.hpp"
+#include "visualization_msgs/msg/marker.hpp"
+
 
 
 
@@ -24,6 +26,7 @@ namespace MapperICP {
     using PointCloud2_t = sensor_msgs::msg::PointCloud2;
     using Odometry_t = nav_msgs::msg::Odometry;
     using TFMessage_t = tf2_msgs::msg::TFMessage;
+    using Marker_t = visualization_msgs::msg::Marker;
     
     Eigen::Isometry2d odomToIsometry2d(const nav_msgs::msg::Odometry& odom);
     Eigen::Isometry2d transformToIsometry2d(const geometry_msgs::msg::Transform& transform);
@@ -52,6 +55,7 @@ namespace MapperICP {
 
         rclcpp::Publisher<OccupancyGrid_t>::SharedPtr occupancy_grid_publisher;
         rclcpp::Publisher<MarkerArray_t>::SharedPtr marker_array_publisher;
+        rclcpp::Publisher<Marker_t>::SharedPtr marker_publisher;
 
         geometry_msgs::msg::TransformStamped map_odom;
         std::unique_ptr<tf2_ros::Buffer> tf_buffer;

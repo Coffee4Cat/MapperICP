@@ -1,0 +1,12 @@
+name: build_core_jazzy
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build_core_jazzy:
+    uses: ./.github/workflows/_build_core.yml
+    with:
+      distro: jazzy

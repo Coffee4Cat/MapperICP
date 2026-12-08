@@ -3,10 +3,12 @@ name: CI
 on:
   push:
     branches: [ "main" ]
+  pull_request:
   workflow_dispatch:
 
 jobs:
-  first:
+  build:
+    name: Build workspace (lyrical)
     runs-on: ubuntu-24.04
     container: ros:lyrical
     defaults:
@@ -14,8 +16,17 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Environment Information
+
+      - name: Install build dependencies
         run: |
-          source /opt/ros/lyrical/setup.bash
-          echo "ROS Distro: $ROS_DISTRO"
+          apt-get update
+          rosdep update
+          rosdep install --from-paths workspace --ignore-src -y \
+            -t build -t buildtool -t build_export
+
+      - name: Build
+        run: |
+          source /opt/ros/$ROS_DISTRO/setup.bash
+          colcon build --base-paths workspace \
+            --cmake-args -DBUILD_TESTING=OFF \
+            --event-handlers console_cohesion+

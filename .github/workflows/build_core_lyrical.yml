@@ -1,0 +1,12 @@
+name: build_core_lyrical
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build_core_lyrical:
+    uses: ./.github/workflows/_build_core.yml
+    with:
+      distro: lyrical

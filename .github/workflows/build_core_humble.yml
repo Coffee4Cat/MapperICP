@@ -1,0 +1,12 @@
+name: build_core_humble
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build_core_humble:
+    uses: ./.github/workflows/_build_core.yml
+    with:
+      distro: humble
