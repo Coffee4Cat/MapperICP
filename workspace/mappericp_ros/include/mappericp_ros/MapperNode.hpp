@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 #include <optional>
+#include <mutex>
 #include <rclcpp/rclcpp.hpp>
 #include <tf2_ros/buffer.hpp>
 #include <tf2_ros/transform_listener.hpp>
@@ -29,6 +30,8 @@ namespace MapperICP {
     
     class MapperNode : public rclcpp::Node {
     private:
+        rclcpp::CallbackGroup::SharedPtr tf_group;
+
         ExportToMarkerArray marker_array_exporter;
         ExportToOccupancyGrid occupancy_grid_exporter;
         VoxelMapper voxel_mapper;
@@ -50,11 +53,15 @@ namespace MapperICP {
         rclcpp::Publisher<OccupancyGrid_t>::SharedPtr occupancy_grid_publisher;
         rclcpp::Publisher<MarkerArray_t>::SharedPtr marker_array_publisher;
 
+        geometry_msgs::msg::TransformStamped map_odom;
         std::unique_ptr<tf2_ros::Buffer> tf_buffer;
         std::shared_ptr<tf2_ros::TransformListener> tf_listener;
+        std::mutex tf_broadcast_mutex;
         std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster;
 
-        rclcpp::TimerBase::SharedPtr publish_timer;
+
+        rclcpp::TimerBase::SharedPtr publish_visualization_timer;
+        rclcpp::TimerBase::SharedPtr publish_tf_timer;
 
         static VoxelMapper createVoxelMapper();
         static ICP createICP();
@@ -64,7 +71,7 @@ namespace MapperICP {
 
         void writeToVoxelMapper();
         Eigen::Isometry2d correctOdometry();
-        void publishCorrection(const Eigen::Isometry2d& correction);
+        void setCorrection(const Eigen::Isometry2d& correction);
         void publishVisualization();
     };
 }

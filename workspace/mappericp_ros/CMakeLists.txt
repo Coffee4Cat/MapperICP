@@ -53,6 +53,7 @@ target_link_libraries(mapper_node_component PUBLIC
 rclcpp_components_register_node(mapper_node_component
   PLUGIN "MapperICP::MapperNode"
   EXECUTABLE mapper_node
+  EXECUTOR MultiThreadedExecutor
 )
 
 ament_export_targets(export_mapper_node_component HAS_LIBRARY_TARGET)

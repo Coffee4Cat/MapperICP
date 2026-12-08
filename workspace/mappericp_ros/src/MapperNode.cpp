@@ -1,3 +1,4 @@
+#include <mutex>
 #include <rclcpp_components/register_node_macro.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
@@ -45,7 +46,7 @@ namespace MapperICP {
         return VoxelMapper({200, 200}, 0.05);
     }
     ICP MapperNode::createICP() {
-        return ICP(20, 1.0, 5.0, 360);
+        return ICP(30, 0.1, 0.25, 360);
     }
 
 
@@ -53,7 +54,8 @@ namespace MapperICP {
         const std::string frame_id = "map";
         const std::string pointcloud_topic = "/scan/points";
         const std::string odometry_topic = "/odom";
-        const int publish_period_ms = 500;
+        constexpr int publish_visualization_period_ms = 500;
+        constexpr int publish_tf_period_ms = 50;
 
 
         marker_array_exporter.setFrameId(frame_id);
@@ -73,14 +75,27 @@ namespace MapperICP {
                 writeToVoxelMapper();
             });
 
+        tf_group = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
         occupancy_grid_publisher = create_publisher<OccupancyGrid_t>("occupancy_grid", rclcpp::QoS(1).transient_local().reliable());
         marker_array_publisher = create_publisher<MarkerArray_t>("voxel_markers", 10);
 
-        publish_timer = create_wall_timer(
-            std::chrono::milliseconds(publish_period_ms),
+        map_odom.header.frame_id = "map";
+        map_odom.child_frame_id = "odom";
+        map_odom.transform.rotation.w = 1.0;
+
+        publish_visualization_timer = create_wall_timer(
+            std::chrono::milliseconds(publish_visualization_period_ms),
             [this]() { 
                 publishVisualization(); 
-            });
+        });
+        publish_tf_timer = create_wall_timer(
+            std::chrono::milliseconds(publish_tf_period_ms),
+            [this]() { 
+                std::lock_guard<std::mutex> lock(tf_broadcast_mutex);
+                map_odom.header.stamp = this->now();
+                tf_broadcaster->sendTransform(map_odom);
+        }, tf_group);
+        
 
         tf_buffer = std::make_unique<tf2_ros::Buffer>(get_clock());
         tf_listener = std::make_shared<tf2_ros::TransformListener>(*tf_buffer);
@@ -164,7 +179,7 @@ namespace MapperICP {
 
 
         Eigen::Isometry2d correction = correctOdometry();
-        publishCorrection(correction);        
+        setCorrection(correction);        
         
         const Eigen::Isometry2d odom_lidar = transformToIsometry2d(tf.transform);
         const Eigen::Isometry2d map_lidar = correction * odom_lidar;
@@ -198,8 +213,8 @@ namespace MapperICP {
     }
 
 
-    void MapperNode::publishCorrection(const Eigen::Isometry2d& correction) {
-        geometry_msgs::msg::TransformStamped map_odom;
+    void MapperNode::setCorrection(const Eigen::Isometry2d& correction) {
+        std::lock_guard<std::mutex> lock(tf_broadcast_mutex);
         map_odom.header.stamp = last_pointcloud.header.stamp;
         map_odom.header.frame_id = "map";
         map_odom.child_frame_id = "odom";
@@ -213,8 +228,6 @@ namespace MapperICP {
         map_odom.transform.rotation.y = 0.0;
         map_odom.transform.rotation.z = std::sin(yaw / 2.0);
         map_odom.transform.rotation.w = std::cos(yaw / 2.0);
-
-        tf_broadcaster->sendTransform(map_odom);
     }
 
     void MapperNode::publishVisualization() {

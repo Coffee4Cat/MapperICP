@@ -20,9 +20,9 @@ void ICP::addPointQ(const Eigen::Vector2d& point) {
 }
 
 ResultICP ICP::calculateTransform(const Eigen::Isometry2d& initial_result) {
-    static double eps = 0.01; // Temp
-    Eigen::Isometry2d result(initial_result);
+    static constexpr double eps = 1e-6;
     double current_error = std::numeric_limits<double>::infinity();
+    Eigen::Isometry2d result(initial_result);
 
     for(uint8_t i = 0; i < max_iterations; i++) {
         std::vector<Eigen::Vector2d> P_t(P.size());
@@ -61,11 +61,15 @@ ResultICP ICP::calculateTransform(const Eigen::Isometry2d& initial_result) {
         result.linear() = delta_R * result.linear();
         result.translation() = delta_R * result.translation() + delta_t;
 
-        double error = (1.0/pairs.size()); /// DALEJ
-        if(std::abs(current_error - error) < eps) {
-            current_error = error;
+        double squared_sum = 0.0; // RMSE
+        for(const auto& pair : pairs)
+            squared_sum += (delta_R * pair.col(0) + delta_t - pair.col(1)).squaredNorm();
+        const double error = std::sqrt(squared_sum / static_cast<double>(pairs.size()));
+
+        const bool converged = std::abs(current_error - error) < eps;
+        current_error = error;
+        if(converged)
             break;
-        }
     }
     return ResultICP{result, current_error};
 

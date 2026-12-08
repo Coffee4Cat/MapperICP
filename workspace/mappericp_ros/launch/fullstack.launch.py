@@ -1,6 +1,5 @@
 import os
 import tempfile
-
 import xacro
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -11,6 +10,7 @@ from launch_ros.actions import Node
 def generate_launch_description():
     tb3_sim_dir = get_package_share_directory("nav2_minimal_tb3_sim")
     mappericp_ros_dir = get_package_share_directory("mappericp_ros")
+    ros_gz_sim_dir = get_package_share_directory("ros_gz_sim")
 
     # World is a xacro file - render it to a plain .sdf for Gazebo
     world_sdf = os.path.join(tempfile.gettempdir(), "mappericp_tb3_world.sdf")
@@ -34,7 +34,7 @@ def generate_launch_description():
         os.path.join(tb3_sim_dir, "models") + os.pathsep + os.path.dirname(tb3_sim_dir))
 
     gazebo = IncludeLaunchDescription(
-        os.path.join(get_package_share_directory("ros_gz_sim"), "launch", "gz_sim.launch.py"),
+        os.path.join(ros_gz_sim_dir, "launch", "gz_sim.launch.py"),
         launch_arguments={"gz_args": f"-r {world_sdf}"}.items(),
     )
 
@@ -48,15 +48,17 @@ def generate_launch_description():
     robot_state_publisher = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
-        parameters=[{"robot_description": robot_description, "use_sim_time": True}],
+        parameters=[{
+            "robot_description": robot_description,
+            "use_sim_time": True
+        }],
     )
 
     gz_bridge = Node(
         package="ros_gz_bridge",
         executable="parameter_bridge",
         parameters=[{
-            "config_file": os.path.join(
-                get_package_share_directory("mappericp_ros"), "config", "gz_bridge.yaml"),
+            "config_file": os.path.join(mappericp_ros_dir, "config", "gz_bridge.yaml"),
             "use_sim_time": True,
         }],
     )
@@ -74,7 +76,9 @@ def generate_launch_description():
         package="rviz2",
         executable="rviz2",
         arguments=["-d", f"{os.path.join(mappericp_ros_dir, "rviz", "basic.rviz")}"],
-        parameters=[{"use_sim_time": True}],
+        parameters=[{
+            "use_sim_time": True
+        }],
     )
 
     return LaunchDescription([
@@ -83,6 +87,6 @@ def generate_launch_description():
         spawn_tb3,
         robot_state_publisher,
         gz_bridge,
-        # mapper_node,
+        mapper_node,
         rviz,
     ])
